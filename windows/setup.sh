@@ -66,19 +66,38 @@ $SCP \
 run "Configuring symbol server, page heap, and crash dumps..." \
     "powershell -ExecutionPolicy Bypass -File C:\\BugBounty\\office\\tools\\scripts\\setup-symbols.ps1"
 
+# --- Install Office 365 via ODT ---
+echo "[*] Installing Office 365 ProPlus..."
+$SSH "powershell -Command \"New-Item -ItemType Directory -Force -Path C:\\ODT | Out-Null\""
+
+echo "[*] Uploading Office config..."
+$SCP "${SCRIPT_DIR}/scripts/office-config.xml" "${USER}@${IP}:C:/ODT/config.xml"
+
+run "Downloading Office Deployment Tool..." \
+    "powershell -Command \"Invoke-WebRequest -Uri 'https://officecdn.microsoft.com/pr/wsus/setup.exe' -OutFile 'C:\\ODT\\setup.exe'\""
+
+run "Downloading Office files (this takes a few minutes)..." \
+    "C:\\ODT\\setup.exe /download C:\\ODT\\config.xml"
+
+run "Installing Office (this takes a few minutes)..." \
+    "C:\\ODT\\setup.exe /configure C:\\ODT\\config.xml"
+
+# --- Baseline DLL snapshot ---
+run "Taking baseline DLL snapshot..." \
+    "powershell -ExecutionPolicy Bypass -File C:\\BugBounty\\office\\tools\\scripts\\snapshot-dlls.ps1 -Label baseline"
+
 echo ""
 echo "============================================"
 echo " SETUP COMPLETE"
 echo "============================================"
 echo ""
+echo " Office:       C:\\Program Files\\Microsoft Office\\root\\Office16\\"
 echo " Workspace:    C:\\BugBounty\\office\\"
+echo " Snapshots:    C:\\BugBounty\\office\\snapshots\\baseline\\"
 echo " Ghidra:       C:\\ProgramData\\chocolatey\\lib\\ghidra\\tools\\"
 echo " x64dbg:       C:\\ProgramData\\chocolatey\\lib\\x64dbg.portable\\tools\\"
 echo " Python:       C:\\Python312\\python.exe"
 echo " Sysinternals: C:\\ProgramData\\chocolatey\\lib\\sysinternals\\tools\\"
 echo " Symbols:      C:\\Symbols"
 echo " Crash dumps:  C:\\BugBounty\\office\\crashdumps\\"
-echo ""
-echo " NEXT: Install Office, then run:"
-echo "   powershell -File C:\\BugBounty\\office\\tools\\scripts\\snapshot-dlls.ps1 -Label baseline"
 echo ""
